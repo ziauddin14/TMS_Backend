@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { listTasksQuerySchema } = require('./task.validator');
+const { listTasksQuerySchema, taskFilterFields } = require('./task.validator');
 
 // docx is only meaningful for the grouped task report below — kept as its own enum (not shared
 // with userSummaryFormatEnum) so a docx request can never silently reach
@@ -29,12 +29,27 @@ const booleanQueryField = z
 // structure regardless of format, so there's no per-column selection any more. lastUpdateOnly
 // replaces reportType as the one thing that still varies — whether each task's Updates section
 // shows its full history or just the single most recent entry.
+// isMostImportant is omitted too: it is GET /tasks' filter and the most-important report's, never
+// this export's, which keeps accepting exactly the query it always did.
 const exportReportQuerySchema = listTasksQuerySchema
-  .omit({ page: true, limit: true })
+  .omit({ page: true, limit: true, isMostImportant: true })
   .extend({
     format: taskReportFormatEnum,
     lastUpdateOnly: booleanQueryField,
   });
+
+// GET /reports/most-important — Admin only. The dashboard's current filters exactly as the
+// existing export receives them (sortBy/sortOrder are accepted and ignored: this report is always
+// in deadline order), plus PDF or JPEG. The "most important" condition itself is added by the
+// service, never taken from the query.
+const mostImportantReportQuerySchema = z
+  .object({
+    ...taskFilterFields,
+    sortBy: z.string().optional(),
+    sortOrder: z.string().optional(),
+    format: z.enum(['pdf', 'jpeg']),
+  })
+  .strict();
 
 // docs/05-apis.md §9 — GET /reports/user-summary: format, optional columns hide-list. Untouched
 // by the task-report restructure above — still its own separate flat report.
@@ -45,4 +60,4 @@ const userSummaryQuerySchema = z
   })
   .strict();
 
-module.exports = { exportReportQuerySchema, userSummaryQuerySchema };
+module.exports = { exportReportQuerySchema, userSummaryQuerySchema, mostImportantReportQuerySchema };

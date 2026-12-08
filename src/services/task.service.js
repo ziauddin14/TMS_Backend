@@ -278,12 +278,17 @@ function buildTaskFilter(requestingUser, filters) {
     entryTo,
     search,
     receipt,
+    isMostImportant,
   } = filters;
 
   const filter = {};
   if (status) filter.status = status;
   if (performanceRating) filter.performanceRating = performanceRating;
   if (responsibility) filter.responsibility = responsibility;
+  // "انتہائی اہم کام" — only when the caller asks (GET /tasks, GET /reports/most-important); absent
+  // adds nothing. A task never marked has no field at all, so "not most important" is `$ne: true`.
+  if (isMostImportant === true) filter.isMostImportant = true;
+  else if (isMostImportant === false) filter.isMostImportant = { $ne: true };
 
   // Where a rating came from: a developer-assigned one that is still an ESTIMATE, or a real one —
   // i.e. rated AND not an estimate, which includes a FINAL synthetic rating (an admin's edit —
@@ -369,7 +374,7 @@ async function getTaskById(requestingUser, taskId) {
 // `withReceipts` — task receipt: only the app's own POST /tasks passes it (task.controller.js).
 // The task then starts with one receipt per eligible assignee, written in the same insert, and
 // each of them gets the assignment notice. Any other caller gets exactly the task it always did.
-async function createTask(adminUser, { title, assignees, responsibility, deadline }, { withReceipts = false } = {}) {
+async function createTask(adminUser, { title, assignees, responsibility, deadline, isMostImportant }, { withReceipts = false } = {}) {
   await validateAssignees(assignees);
 
   const codeNumber = await Counter.getNextCodeNumber();
@@ -385,6 +390,10 @@ async function createTask(adminUser, { title, assignees, responsibility, deadlin
     createdBy: adminUser.id,
   };
   taskData.timeStatus = computeTimeStatus(taskData);
+  // "انتہائی اہم کام" — stored only when marked; an unmarked task has no field at all.
+  if (isMostImportant === true) {
+    taskData.isMostImportant = true;
+  }
   if (withReceipts) {
     taskData.receipts = await receiptService.buildReceiptsForNewTask(assignees, adminUser);
   }
@@ -424,6 +433,7 @@ async function updateTaskFields(taskId, patch, { actor, withReceipts = false } =
     responsibility: task.responsibility,
     deadline: task.deadline ? new Date(task.deadline).getTime() : null,
     assignees: task.assignees.map(String),
+    isMostImportant: task.isMostImportant === true,
   };
 
   let addedReceipts = [];
@@ -444,6 +454,11 @@ async function updateTaskFields(taskId, patch, { actor, withReceipts = false } =
     task.deadline = patch.deadline;
     task.timeStatus = computeTimeStatus(task);
   }
+  // "انتہائی اہم کام" — a label only: nothing else on the task is recomputed for it. Written only
+  // when it really changes, so un-ticking a task that was never marked writes nothing.
+  if (patch.isMostImportant !== undefined && patch.isMostImportant !== before.isMostImportant) {
+    task.isMostImportant = patch.isMostImportant;
+  }
 
   await task.save();
   if (addedReceipts.length > 0) {
@@ -453,7 +468,8 @@ async function updateTaskFields(taskId, patch, { actor, withReceipts = false } =
   const changes = {
     fields: ['title', 'responsibility']
       .filter((field) => task[field] !== before[field])
-      .concat((task.deadline ? new Date(task.deadline).getTime() : null) !== before.deadline ? ['deadline'] : []),
+      .concat((task.deadline ? new Date(task.deadline).getTime() : null) !== before.deadline ? ['deadline'] : [])
+      .concat((task.isMostImportant === true) !== before.isMostImportant ? ['isMostImportant'] : []),
     addedAssignees: afterAssignees.filter((id) => !before.assignees.includes(id)),
     removedAssignees: before.assignees.filter((id) => !afterAssignees.includes(id)),
   };

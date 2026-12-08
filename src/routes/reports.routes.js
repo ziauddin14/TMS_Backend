@@ -4,7 +4,11 @@ const reportsController = require('../controllers/reports.controller');
 const authMiddleware = require('../middleware/auth.middleware');
 const requireRole = require('../middleware/role.middleware');
 const validate = require('../middleware/validate.middleware');
-const { exportReportQuerySchema, userSummaryQuerySchema } = require('../validators/report.validator');
+const {
+  exportReportQuerySchema,
+  userSummaryQuerySchema,
+  mostImportantReportQuerySchema,
+} = require('../validators/report.validator');
 
 const router = express.Router();
 
@@ -19,6 +23,15 @@ router.get(
   requireRole('admin'),
   validate(userSummaryQuerySchema, 'query'),
   reportsController.exportUserSummary
+);
+
+// "انتہائی اہم کاموں کی رپورٹ" — Admin only; PDF or JPEG of the most-important tasks among the
+// current dashboard filters (services/mostImportantReport.service.js).
+router.get(
+  '/most-important',
+  requireRole('admin'),
+  validate(mostImportantReportQuerySchema, 'query'),
+  reportsController.exportMostImportantReport
 );
 
 module.exports = router;

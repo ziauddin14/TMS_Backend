@@ -37,4 +37,19 @@ function formatDateShortKarachi(value) {
   return `${parts.day}-${parts.month}-${parts.year.slice(-2)}`;
 }
 
-module.exports = { formatDateShort, formatDateShortKarachi };
+// The calendar date in Pakistan (Asia/Karachi) with the Urdu month name, e.g. "1 دسمبر 2026" —
+// used by the most-important report (services/mostImportantReport.service.js) only.
+const URDU_MONTHS = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+
+function formatDateUrduKarachi(value) {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  const parts = {};
+  karachiDateFormatter.formatToParts(d).forEach((part) => {
+    parts[part.type] = part.value;
+  });
+  return `${Number(parts.day)} ${URDU_MONTHS[Number(parts.month) - 1]} ${parts.year}`;
+}
+
+module.exports = { formatDateShort, formatDateShortKarachi, formatDateUrduKarachi };

@@ -1,4 +1,5 @@
 const reportService = require('../services/report.service');
+const mostImportantReportService = require('../services/mostImportantReport.service');
 const asyncHandler = require('../utils/asyncHandler');
 const activityService = require('../services/activity.service');
 const { ACTIVITY_TYPES } = require('../utils/activityTypes');
@@ -54,4 +55,23 @@ const exportUserSummary = asyncHandler(async (req, res) => {
   sendFile(res, { format, buffer, filenamePrefix: 'user-summary' });
 });
 
-module.exports = { exportReport, exportUserSummary };
+// GET /reports/most-important — Admin only (requireRole('admin') on the route). The dashboard's
+// current filters (sortBy/sortOrder ignored: always deadline order) + "انتہائی اہم کام", as a PDF
+// or JPEG (mostImportantReport.service.js). Logged as an ordinary report export, marked by name.
+const exportMostImportantReport = asyncHandler(async (req, res) => {
+  // eslint-disable-next-line no-unused-vars
+  const { format, sortBy: _sortBy, sortOrder: _sortOrder, ...filters } = req.query;
+
+  const { buffer } = await mostImportantReportService.generateMostImportantReport(req.user, filters, { format });
+
+  activityService.record(req, ACTIVITY_TYPES.REPORT_EXPORTED, {
+    metadata: {
+      report: 'most-important',
+      format,
+      filters: Object.keys(filters).filter((key) => filters[key] !== undefined),
+    },
+  });
+  sendFile(res, { format, buffer, filenamePrefix: 'most-important-report' });
+});
+
+module.exports = { exportReport, exportUserSummary, exportMostImportantReport };

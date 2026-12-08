@@ -117,6 +117,12 @@ const taskSchema = new Schema(
     // `default: undefined` Mongoose would give every task an empty array, and the reminder
     // engine's daily save would write it onto old tasks.
     receipts: { type: [receiptSchema], default: undefined },
+    // "انتہائی اہم کام" — an admin's display/report label only (GET /reports/most-important). It
+    // changes nothing else: no status, percent, timeStatus, rating, receipt or notification.
+    // Absent on every task never marked, and read as false everywhere (task.serializer.js).
+    // `default: undefined` for the same reason as completedAt and receipts above: with a default,
+    // Mongoose would write the field onto every older task the next time anything saves it.
+    isMostImportant: { type: Boolean, default: undefined },
   },
   { timestamps: true }
 );

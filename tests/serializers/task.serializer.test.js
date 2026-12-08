@@ -56,6 +56,8 @@ describe('serializeTask', () => {
       lastUpdateAt: new Date('2025-04-20T00:00:00.000Z'),
       timeStatus: { type: 'late', days: 20 },
       performanceRating: 'good',
+      // "انتہائی اہم کام" — a task without the field reads as not marked.
+      isMostImportant: false,
       syntheticRating: null,
       // A task from before the task-receipt feature: no receipts, for any viewer.
       receipt: null,

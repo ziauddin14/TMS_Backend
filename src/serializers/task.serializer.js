@@ -91,6 +91,8 @@ function serializeTask(task, viewer) {
     lastUpdateAt: task.lastUpdateAt,
     timeStatus: task.timeStatus,
     performanceRating: task.performanceRating,
+    // "انتہائی اہم کام" — a task never marked has no field at all; it reads as false.
+    isMostImportant: task.isMostImportant === true,
     syntheticRating: serializeSyntheticRating(task.syntheticRating, viewer),
     ...serializeReceipts(task.receipts, viewer),
     createdBy: task.createdBy ? { id: task.createdBy.id, name: task.createdBy.name } : null,

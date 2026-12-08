@@ -13,16 +13,20 @@ const createTaskSchema = z
     assignees: z.array(assigneeIdSchema).min(1, 'At least one assignee is required'),
     responsibility: z.string().trim().min(1, 'Responsibility is required'),
     deadline: z.coerce.date({ errorMap: () => ({ message: 'A valid deadline date is required' }) }),
+    // "انتہائی اہم کام" — optional; a JSON boolean only. Both routes are admin-only.
+    isMostImportant: z.boolean({ invalid_type_error: 'isMostImportant must be true or false' }).optional(),
   })
   .strict();
 
-// docs/05-apis.md §5 — PATCH /tasks/:id may change title/assignees/responsibility/deadline only.
+// docs/05-apis.md §5 — PATCH /tasks/:id may change title/assignees/responsibility/deadline only,
+// plus the "انتہائی اہم کام" label (isMostImportant), which changes nothing else on the task.
 const updateTaskSchema = z
   .object({
     title: z.string().trim().min(1).optional(),
     assignees: z.array(assigneeIdSchema).min(1).optional(),
     responsibility: z.string().trim().min(1).optional(),
     deadline: z.coerce.date().optional(),
+    isMostImportant: z.boolean({ invalid_type_error: 'isMostImportant must be true or false' }).optional(),
   })
   .strict();
 
@@ -48,10 +52,20 @@ const taskFilterFields = {
   receipt: z.enum(['received', 'not_received', 'partial']).optional(),
 };
 
+// "انتہائی اہم کام" filter — only on GET /tasks and GET /reports/most-important, deliberately NOT
+// in taskFilterFields, so GET /dashboard/summary and GET /reports/export keep exactly the query
+// they always accepted. Only the literal strings "true" / "false" (see report.validator.js on why
+// z.coerce.boolean is a trap); absent stays undefined, which filters nothing — today's result.
+const isMostImportantQueryField = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v === 'true'));
+
 // docs/05-apis.md §5 — GET /tasks query params.
 const listTasksQuerySchema = z
   .object({
     ...taskFilterFields,
+    isMostImportant: isMostImportantQueryField,
     sortBy: z
       .enum(['deadline', 'createdAt', 'codeNumber', 'title', 'completionPercent', 'status', 'performanceRating'])
       .optional()
@@ -117,6 +131,7 @@ module.exports = {
   updateTaskSchema,
   listTasksQuerySchema,
   taskFilterFields,
+  isMostImportantQueryField,
   editSyntheticRatingSchema,
   removeSyntheticRatingSchema,
 };
