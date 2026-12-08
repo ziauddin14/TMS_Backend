@@ -1152,4 +1152,16 @@ module.exports = {
   generateUserSummaryFile,
   buildFilterDescription,
   formatRemainingDaysLabel,
+  // Shared with the most-important report (mostImportantReport.service.js) so it uses the very
+  // same page shell, fonts, logo and header styling. Exported only — none of them changed.
+  htmlDocument,
+  escapeHtml,
+  bdi,
+  LOGO_BASE64,
+  BRAND_TITLE,
+  GENERATED_BY_LABEL,
+  GENERATED_AT_LABEL,
+  ASSIGNEE_LABEL,
+  RESPONSIBILITY_LABEL,
+  EMPTY_UPDATES_TEXT,
 };
